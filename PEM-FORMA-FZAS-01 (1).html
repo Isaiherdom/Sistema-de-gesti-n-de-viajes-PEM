@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PEM-FORMA-FZAS-01 | Gestión del Viaje</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; font-size: 11pt; background: #e8e8e8; padding: 20px; color: #1a1a1a; }
+  .page { background: white; max-width: 920px; margin: 0 auto; padding: 28px 32px 36px; border: 1px solid #ccc; box-shadow: 0 2px 16px rgba(0,0,0,0.15); }
+
+  /* HEADER */
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .logo-img { height: 52px; display: block; }
+  .doc-ref-block { text-align: right; }
+  .doc-code { font-size: 9pt; color: #c0392b; font-weight: bold; }
+  .doc-rev  { font-size: 8pt; color: #888; margin-top: 2px; }
+  .folio-badge { display: inline-block; background: #1a3a2a; color: #c8b99a; font-size: 9pt; font-weight: bold; padding: 4px 10px; border-radius: 3px; margin-top: 4px; letter-spacing: 0.5px; }
+  .form-title { background: #1a3a2a; color: white; text-align: center; font-size: 11pt; font-weight: bold; padding: 7px 10px; margin: 14px 0 0; letter-spacing: 0.3px; }
+
+  /* SECCIONES */
+  .section-header { background: #c8b99a; font-weight: bold; font-size: 10pt; padding: 5px 10px; margin-top: 0; border-top: 1px solid #a89070; display: flex; align-items: center; gap: 8px; }
+  .section-header .num { background: #1a3a2a; color: white; border-radius: 50%; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: 9pt; flex-shrink: 0; }
+  .section-subheader { background: #ddd4c0; font-weight: bold; font-size: 10pt; padding: 4px 10px; border-top: 1px solid #c0b090; }
+
+  /* CAMPOS GRILLA */
+  .fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid #bbb; border-top: none; }
+  .field-row { display: flex; align-items: center; padding: 5px 10px; border-bottom: 1px solid #ddd; gap: 6px; }
+  .field-row:nth-child(odd) { border-right: 1px solid #bbb; }
+  .field-row.full-span { grid-column: 1 / -1; border-right: none; }
+  .field-label { font-weight: bold; font-size: 9pt; white-space: nowrap; flex-shrink: 0; min-width: 0; }
+  .required-mark { color: #c0392b; margin-left: 2px; }
+  .field-input { border: none; border-bottom: 1px solid #aaa; flex: 1; font-family: Arial; font-size: 10pt; padding: 2px 4px; outline: none; background: transparent; min-width: 0; }
+  .field-input:focus { border-bottom-color: #1a3a2a; background: #f5fff7; }
+  .field-input.error { border-bottom-color: #c0392b; background: #fff5f5; }
+  .field-select { border: none; border-bottom: 1px solid #aaa; flex: 1; font-family: Arial; font-size: 10pt; padding: 2px 4px; outline: none; background: transparent; }
+  .field-select:focus { border-bottom-color: #1a3a2a; }
+
+  /* CHECKBOXES */
+  .checkboxes-section { border: 1px solid #bbb; border-top: none; padding: 10px 12px; }
+  .cb-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px 12px; margin-bottom: 8px; }
+  .cb-item { display: flex; align-items: center; gap: 7px; font-size: 10pt; cursor: pointer; }
+  .cb-item input[type="checkbox"] { width: 14px; height: 14px; cursor: pointer; accent-color: #1a3a2a; flex-shrink: 0; }
+  .cb-otro { display: flex; align-items: center; gap: 7px; font-size: 10pt; }
+  .cb-otro-input { border: none; border-bottom: 1px solid #aaa; font-family: Arial; font-size: 10pt; flex: 1; padding: 2px 4px; outline: none; background: transparent; }
+  .cb-otro-input:focus { border-bottom-color: #1a3a2a; }
+
+  /* TEXTAREA */
+  .textarea-section { border: 1px solid #bbb; border-top: none; }
+  .form-textarea { width: 100%; min-height: 90px; border: none; font-family: Arial; font-size: 10pt; padding: 8px 12px; resize: vertical; outline: none; background: transparent; display: block; line-height: 1.5; }
+  .form-textarea:focus { background: #f5fff7; }
+
+  /* APROBACIÓN / FIRMAS */
+  .approval-section { border: 1px solid #bbb; border-top: none; }
+  .sig-grid-2 { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #ddd; }
+  .sig-box { padding: 12px 14px 10px; border-right: 1px solid #ddd; display: flex; flex-direction: column; align-items: center; }
+  .sig-box:last-child { border-right: none; }
+  .sig-label { font-weight: bold; font-size: 9pt; margin-bottom: 6px; text-align: center; color: #1a3a2a; }
+  canvas.sig-canvas { border: 1px dashed #aaa; border-radius: 4px; background: #fafffe; cursor: crosshair; display: block; width: 100%; height: 80px; touch-action: none; }
+  canvas.sig-canvas:hover { border-color: #1a3a2a; }
+  .sig-actions { display: flex; gap: 6px; margin-top: 5px; justify-content: center; }
+  .btn-clear { font-size: 8pt; padding: 2px 10px; border: 1px solid #bbb; border-radius: 3px; background: white; cursor: pointer; color: #555; }
+  .btn-clear:hover { background: #fee; border-color: #c0392b; color: #c0392b; }
+  .sig-hint { font-size: 7.5pt; color: #aaa; text-align: center; margin-top: 2px; }
+  .sig-name-input { border: none; border-bottom: 1px solid #aaa; width: 100%; font-family: Arial; font-size: 9pt; padding: 2px 4px; outline: none; text-align: center; background: transparent; margin-top: 5px; }
+  .sig-name-input:focus { border-bottom-color: #1a3a2a; }
+  .sig-name-hint { font-size: 7.5pt; color: #999; text-align: center; margin-top: 1px; }
+
+  /* DATOS DEL APROBADOR */
+  .aprobador-grid { border: 1px solid #bbb; border-top: none; display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  .aprobador-field { padding: 6px 10px; border-right: 1px solid #ddd; display: flex; align-items: center; gap: 6px; }
+  .aprobador-field:last-child { border-right: none; }
+
+  /* BARRA DE ACCIONES */
+  .action-bar { display: flex; gap: 14px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+  .btn { border: none; padding: 11px 28px; font-size: 10.5pt; border-radius: 5px; cursor: pointer; font-weight: bold; letter-spacing: 0.4px; transition: background 0.15s, opacity 0.15s; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-save   { background: #1a3a2a; color: white; }
+  .btn-save:hover:not(:disabled)   { background: #27543d; }
+  .btn-send   { background: #2471a3; color: white; }
+  .btn-send:hover:not(:disabled)   { background: #1a5276; }
+  .btn-pdf    { background: #c0392b; color: white; }
+  .btn-pdf:hover:not(:disabled)    { background: #a93226; }
+
+  /* VALIDACIÓN */
+  .error-msg { font-size: 8.5pt; color: #c0392b; margin-top: 2px; display: none; }
+  .validation-panel { background: #fff5f5; border: 1px solid #f5c6cb; border-radius: 5px; padding: 10px 14px; margin-top: 12px; display: none; }
+  .validation-panel ul { margin: 6px 0 0 16px; font-size: 10pt; color: #721c24; }
+
+  /* TOAST / NOTIFICACIONES */
+  #toast { display: none; position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); background: #1a3a2a; color: white; padding: 13px 28px; border-radius: 7px; font-size: 10.5pt; font-weight: bold; z-index: 9999; box-shadow: 0 4px 18px rgba(0,0,0,0.28); white-space: nowrap; }
+  #toast.error { background: #c0392b; }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 9000; align-items: center; justify-content: center; }
+  .modal-overlay.active { display: flex; }
+  .modal { background: white; border-radius: 10px; max-width: 440px; width: 90%; padding: 28px; box-shadow: 0 8px 32px rgba(0,0,0,0.25); }
+  .modal h3 { font-size: 13pt; color: #1a3a2a; margin-bottom: 12px; }
+  .modal p  { font-size: 11pt; color: #555; margin-bottom: 16px; line-height: 1.5; }
+  .modal .modal-row { display: flex; gap: 10px; justify-content: flex-end; }
+  .modal .btn-sm { padding: 9px 20px; font-size: 10pt; border-radius: 5px; border: none; cursor: pointer; font-weight: bold; }
+  .modal .btn-cancel { background: #eee; color: #555; }
+  .modal .btn-confirm { background: #2471a3; color: white; }
+  .spinner-inline { display: none; font-size: 10pt; color: #888; text-align: center; margin-top: 8px; }
+
+  @media print {
+    body { background: white; padding: 0; }
+    .page { box-shadow: none; border: none; padding: 15px 20px; }
+    .action-bar, .btn-clear, .sig-hint, .sig-name-hint,
+    .validation-panel, #toast, .modal-overlay { display: none !important; }
+    canvas.sig-canvas { border: 1px solid #ccc !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- MODAL DE CONFIRMACIÓN DE ENVÍO -->
+<div class="modal-overlay" id="modal-envio">
+  <div class="modal">
+    <h3>✈️ Confirmar envío de solicitud</h3>
+    <p id="modal-texto">¿Deseas enviar la solicitud de viaje a <strong id="modal-aprobador"></strong> para su aprobación?</p>
+    <div class="spinner-inline" id="modal-spinner">⏳ Enviando solicitud…</div>
+    <div class="modal-row">
+      <button class="btn-sm btn-cancel" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn-sm btn-confirm" id="btn-confirmar-envio" onclick="confirmarEnvio()">Enviar solicitud</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div class="page">
+
+  <!-- ENCABEZADO -->
+  <div class="header">
+    <img class="logo-img" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAbAAAABmCAIAAAAlPFP7AAA/9klEQVR42u2955ucRpI+GBGZAMq3p6dIaWZFL5q29CIpaWZ373d3X+7+0rvb3ZmhDEnRtJEXZUbe0Js25QBkRtwHVFWX62pUi2xqZvA+eEpUNQqVlUC+GT5QRCBBgmeHPecnfnxvPpmHBP+IoGQKEiRIkCAhxAQJEiRICDFBggQJEkJMkCBBgoQQEyRIkCAhxAQJEiRICDFBggQJEkJMkCBBgoQQEyRIkOCZQCdTkOBFYfv4wbsLt3eNHyKin+Y+7X3y3vEjPyx8+lu+bmBy v5tJO54rhGEYVqpVrgaVhb/3/tTY+AEiup/zuc7IIYolaGYEeLzw5Yva9pyqntKOiJRMELJla x/Nf9F8wo7JwxYEABjBgjAIIxARIiKLI4iG7y3cBoCXxg//tPBZvwPYeea4aAJFRrgaBuVKx cx/80/wTOJSy5zgGa/VeLnMB/501jdhtVp1BAlRax2wFUIiCorlO3MtS/TwhVNAWKpWLLPW GhEBwNEaLH/53q11v2vXmeNuJm3Y+tYwsyAQkdZak zLlKleDyO/Vd+bWJYixBsVT8+ebH7QvmNNTeMIoe1ICpkFJnrVcyNZgdpJOKxJiO2uh3M KbJVsCZCKxaSoSs54pJHJIjVBBATLBdPJiKA5fGH10fCVt4N+YP/8JIqSWGQAIYKLSKt1 QIKw4AgGZXVA4/WZgJGCsIAGolASjCCLSCMYMalUFcECCBNOYJlNAHy4A/+u2BvZq3dkW AhysFq4oRfZsHGqkB/N6dKJgWUEjXYhDN6OHlNxs83rtmO4uy1A6y/bIkWnvOEKABfxPrF AkIQHIYAhIVbp7mASgJHWyDkqwNqBmqQ7OEMWgNsBxQ6rFaMJi1hBiAaRqwQQFvX/0dGqT 2uyuL8c5BSCS5+OfwPLWiIi+BtoxZHiAGRQ2xwWnHcilcVuMSVyQFCEWKxAIWEzEMCagRKiN5AYFY7F7CLYXR7qjzwdPPPCcgYhiEGQAGoQGSLJkGUSsTQmQoBo9QCrJVZhqxaSULCBJK5LI EQ7RZq5NRjVKXE5M4mJIYJ5YJBiQhBSAdBOLFmBnKbYICIoIVqkXGFSMhXiCHfSEDEVoER EAQJ+CmHBBlFZREZIgBcE4IiAAmAo8CgSsU6EMPqbH0r/CZ/+amJWw4JhGBTmjl8bTqUIN8Ev0wq5HRnpMX/uZ7fHfXJfJ7P3nNqzxY/dV9hPpS1Uyq0CgF7rHHB4cAPvQxP2nX/mtZ 9h8aTFNifKU0VE3OFKs5vLEUCRkIVJSBuMtZGKhN4ixiQ5INMiCAoWiuKEQtVCGhCnMOJy ELZmtAh7E3S8OATF+FPsJhV7+TH6r83ZlFkBqRAAp0mD+0k2zCXMZq0OGUBq7WZ2Gu7Xa/Mg3fZw2yYALfMUAE1bFAGAmAsANAEBAAA//93PgJuAAAABklEQVQDAEsAAKFbpicsAAAAAElFTkSuQmCC" alt="PEM Logo">
+    <div class="doc-ref-block">
+      <div class="doc-code">PEM-FORMA-FZAS-01</div>
+      <div class="doc-rev">REV 02 | DIC 2026</div>
+      <div class="folio-badge" id="folio-display">FOLIO: —</div>
+    </div>
+  </div>
+
+  <div class="form-title">FORMATO DE MATERIALIDAD Y RAZÓN DE NEGOCIO — GESTIÓN DEL VIAJE</div>
+
+  <!-- ══ SECCIÓN 1: DATOS GENERALES ══════════════════════════ -->
+  <div class="section-header"><span class="num">1</span> Datos Generales del Viaje</div>
+  <div class="fields-grid">
+    <div class="field-row">
+      <span class="field-label">Nombre del Empleado <span class="required-mark">*</span></span>
+      <input class="field-input" type="text" id="f-nombre" placeholder="Nombre completo">
+    </div>
+    <div class="field-row">
+      <span class="field-label">Correo electrónico <span class="required-mark">*</span></span>
+      <input class="field-input" type="email" id="f-email" placeholder="usuario@pemoilgas.com">
+    </div>
+    <div class="field-row">
+      <span class="field-label">Puesto / Departamento <span class="required-mark">*</span></span>
+      <input class="field-input" type="text" id="f-puesto" placeholder="Puesto">
+    </div>
+    <div class="field-row">
+      <span class="field-label">Medio de Transporte</span>
+      <select class="field-select" id="f-transporte">
+        <option value="">— Seleccionar —</option>
+        <option>Avión</option>
+        <option>Vehículo corporativo</option>
+        <option>Vehículo particular</option>
+        <option>Autobús</option>
+        <option>Otro</option>
+      </select>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Fecha de Salida <span class="required-mark">*</span></span>
+      <input class="field-input" type="date" id="f-salida">
+    </div>
+    <div class="field-row">
+      <span class="field-label">Fecha de Regreso <span class="required-mark">*</span></span>
+      <input class="field-input" type="date" id="f-regreso">
+    </div>
+    <div class="field-row full-span">
+      <span class="field-label">Destino del Viaje <span class="required-mark">*</span></span>
+      <input class="field-input" type="text" id="f-destino" placeholder="Ciudad, Estado / País">
+    </div>
+    <div class="field-row full-span">
+      <span class="field-label">Lugar de Alojamiento</span>
+      <input class="field-input" type="text" id="f-alojamiento" placeholder="Hotel o dirección">
+    </div>
+    <div class="field-row full-span">
+      <span class="field-label">Proyecto / Cliente relacionado</span>
+      <input class="field-input" type="text" id="f-proyecto" placeholder="Nombre del proyecto o cliente">
+    </div>
+  </div>
+
+  <!-- ══ SECCIÓN 2: JUSTIFICACIÓN ════════════════════════════ -->
+  <div class="section-header" style="margin-top:14px;"><span class="num">2</span> Justificación del Viaje <span style="font-weight:normal;font-size:9pt;margin-left:4px;">(Antes de viajar)</span></div>
+  <div class="section-subheader">2.1 Motivo principal del viaje <span class="required-mark">*</span></div>
+  <div class="checkboxes-section">
+    <div class="cb-grid">
+      <label class="cb-item"><input type="checkbox" id="cb1"> Negociación con cliente</label>
+      <label class="cb-item"><input type="checkbox" id="cb2"> Supervisión operativa</label>
+      <label class="cb-item"><input type="checkbox" id="cb3"> Soporte técnico especializado</label>
+      <label class="cb-item"><input type="checkbox" id="cb4"> Reuniones estratégicas</label>
+      <label class="cb-item"><input type="checkbox" id="cb5"> Auditoría / inspección</label>
+      <label class="cb-item"><input type="checkbox" id="cb6"> Atención de incidente / urgencia</label>
+      <label class="cb-item"><input type="checkbox" id="cb7"> Capacitación / certificación</label>
+      <label class="cb-item"><input type="checkbox" id="cb8"> Visita comercial</label>
+      <label class="cb-item"><input type="checkbox" id="cb9"> Arranque o cierre de proyecto</label>
+    </div>
+    <div class="cb-otro">
+      <label class="cb-item"><input type="checkbox" id="cb10"> Otro (especificar):</label>
+      <input class="cb-otro-input" type="text" id="f-otro">
+    </div>
+  </div>
+  <div class="section-subheader">2.2 Objetivo del viaje (actividades a realizar) <span class="required-mark">*</span></div>
+  <div class="textarea-section">
+    <textarea class="form-textarea" id="f-objetivo" placeholder="Describa las actividades planeadas..."></textarea>
+  </div>
+
+  <!-- ══ SECCIÓN 3: RESULTADOS ════════════════════════════════ -->
+  <div class="section-header" style="margin-top:14px;"><span class="num">3</span> Resultados del Viaje <span style="font-weight:normal;font-size:9pt;margin-left:4px;">(Al regresar)</span></div>
+  <div class="section-subheader">3.1 Actividades realizadas (reuniones, sitios, auditorías, tareas, etc.)</div>
+  <div class="textarea-section">
+    <textarea class="form-textarea" id="f-resultados" placeholder="Describa las actividades realizadas..."></textarea>
+  </div>
+
+  <!-- ══ SECCIÓN 4: APROBADOR ═════════════════════════════════ -->
+  <div class="section-header" style="margin-top:14px;"><span class="num">4</span> Datos del Aprobador</div>
+  <div class="aprobador-grid">
+    <div class="aprobador-field">
+      <span class="field-label">Nombre <span class="required-mark">*</span></span>
+      <input class="field-input" type="text" id="f-aprobador-nombre" placeholder="Nombre completo">
+    </div>
+    <div class="aprobador-field">
+      <span class="field-label">Cargo <span class="required-mark">*</span></span>
+      <input class="field-input" type="text" id="f-aprobador-cargo" placeholder="Puesto">
+    </div>
+    <div class="aprobador-field">
+      <span class="field-label">Email <span class="required-mark">*</span></span>
+      <input class="field-input" type="email" id="f-aprobador-email" placeholder="aprobador@pemoilgas.com">
+    </div>
+  </div>
+
+  <!-- ══ SECCIÓN 5: FIRMA DEL EMPLEADO ═══════════════════════ -->
+  <div class="section-header" style="margin-top:14px;"><span class="num">5</span> Firma del Solicitante</div>
+  <div class="approval-section">
+    <div class="sig-grid-2" style="grid-template-columns:1fr;">
+      <div class="sig-box">
+        <div class="sig-label">Empleado Solicitante — Firma / Nombre</div>
+        <canvas class="sig-canvas" id="sig-empleado" width="800" height="80"></canvas>
+        <div class="sig-actions">
+          <button class="btn-clear" onclick="clearSig('sig-empleado')">✕ Borrar firma</button>
+        </div>
+        <div class="sig-hint">Firme con el mouse o con el dedo (táctil)</div>
+        <input class="sig-name-input" type="text" id="sn-empleado" placeholder="Nombre completo">
+        <div class="sig-name-hint">Nombre impreso</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL DE VALIDACIÓN -->
+  <div class="validation-panel" id="validation-panel">
+    <strong style="color:#721c24;font-size:10pt;">⚠ Complete los campos requeridos antes de enviar:</strong>
+    <ul id="validation-list"></ul>
+  </div>
+
+  <!-- BARRA DE ACCIONES -->
+  <div class="action-bar">
+    <button class="btn btn-save" onclick="guardarEditable()">💾 Guardar borrador</button>
+    <button class="btn btn-send" onclick="prepararEnvio()">📤 Enviar para aprobación</button>
+    <button class="btn btn-pdf"  onclick="window.print()">🖨 Imprimir / PDF</button>
+  </div>
+
+</div><!-- /page -->
+
+<!-- DATOS GUARDADOS (se sobreescribe al guardar) -->
+<script id="datos-guardados" type="application/json">{"folio":"","campos":{},"firmas":{}}</script>
+
+<script>
+// ── CONFIGURACIÓN ─────────────────────────────────────────────
+var SUPABASE_URL  = 'https://uncdzcdizhrkhmhpnbgz.supabase.co';
+var SUPABASE_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVuY2R6Y2Rpemhya2htaHBuYmd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMzE2NjksImV4cCI6MjExMTkwNzY2OX0.Xx-W4hpa3q4fCpC4TBGH7e3USy6kQgEXIQtzj_KWPsY';
+var EDGE_FUNCTION = SUPABASE_URL + '/functions/v1/enviar-notificacion';
+// IMPORTANTE: cambia esta URL a donde despliegues aprobacion.html
+var BASE_URL_APROBACION = 'https://isaiherdom.github.io/Sistema-de-gesti-n-de-viajes-PEM';
+
+var CAMPOS_IDS = ['f-nombre','f-email','f-puesto','f-transporte','f-salida','f-regreso',
+  'f-destino','f-alojamiento','f-proyecto','f-objetivo','f-resultados','f-otro',
+  'f-aprobador-nombre','f-aprobador-cargo','f-aprobador-email','sn-empleado'];
+var SIG_IDS = ['sig-empleado'];
+
+// ── GENERAR FOLIO ─────────────────────────────────────────────
+function generarFolio() {
+  var ahora = new Date();
+  var anio  = ahora.getFullYear().toString().slice(-2);
+  var mes   = String(ahora.getMonth()+1).padStart(2,'0');
+  var rand  = String(Math.floor(Math.random()*9000)+1000);
+  return 'VJ-' + anio + mes + '-' + rand;
+}
+
+// ── INICIALIZAR ───────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', function() {
+  inicializarPads();
+
+  var blob = document.getElementById('datos-guardados');
+  var raw  = blob ? blob.textContent.trim() : '';
+  var folio = '';
+  try {
+    if (raw && raw !== 'null') {
+      var estado = JSON.parse(raw);
+      folio = estado.folio || '';
+      restaurarCampos(estado.campos || {});
+      restaurarFirmas(estado.firmas || {});
+    }
+  } catch(e) {}
+
+  if (!folio) folio = generarFolio();
+  document.getElementById('folio-display').textContent = 'FOLIO: ' + folio;
+  document.getElementById('folio-display').dataset.folio = folio;
+});
+
+function restaurarCampos(campos) {
+  CAMPOS_IDS.forEach(function(id) {
+    var el = document.getElementById(id);
+    if (!el || campos[id] === undefined) return;
+    if (el.tagName === 'SELECT') el.value = campos[id];
+    else el.value = campos[id];
+  });
+  for (var i = 1; i <= 10; i++) {
+    var el = document.getElementById('cb'+i);
+    if (el && campos['cb'+i] !== undefined) el.checked = campos['cb'+i];
+  }
+}
+
+function restaurarFirmas(firmas) {
+  SIG_IDS.forEach(function(id) {
+    if (!firmas[id]) return;
+    var canvas = document.getElementById(id);
+    var img = new Image();
+    img.onload = function() { canvas.getContext('2d').drawImage(img, 0, 0); };
+    img.src = firmas[id];
+  });
+}
+
+// ── SIGNATURE PAD ─────────────────────────────────────────────
+function inicializarPads() {
+  SIG_IDS.forEach(function(id) {
+    var canvas = document.getElementById(id);
+    var ctx = canvas.getContext('2d');
+    ctx.strokeStyle = '#1a3a2a';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    var drawing = false, lastX = 0, lastY = 0;
+
+    function getPos(e) {
+      var rect = canvas.getBoundingClientRect();
+      var sx = canvas.width / rect.width;
+      var sy = canvas.height / rect.height;
+      if (e.touches) return { x:(e.touches[0].clientX-rect.left)*sx, y:(e.touches[0].clientY-rect.top)*sy };
+      return { x:(e.clientX-rect.left)*sx, y:(e.clientY-rect.top)*sy };
+    }
+    canvas.addEventListener('mousedown', function(e) {
+      drawing=true; var p=getPos(e); lastX=p.x; lastY=p.y;
+      ctx.beginPath(); ctx.arc(p.x,p.y,1,0,Math.PI*2); ctx.fillStyle='#1a3a2a'; ctx.fill();
+    });
+    canvas.addEventListener('mousemove', function(e) {
+      if (!drawing) return; var p=getPos(e);
+      ctx.beginPath(); ctx.moveTo(lastX,lastY); ctx.lineTo(p.x,p.y); ctx.stroke();
+      lastX=p.x; lastY=p.y;
+    });
+    canvas.addEventListener('mouseup',    function() { drawing=false; });
+    canvas.addEventListener('mouseleave', function() { drawing=false; });
+    canvas.addEventListener('touchstart', function(e) {
+      e.preventDefault(); drawing=true; var p=getPos(e); lastX=p.x; lastY=p.y;
+    }, {passive:false});
+    canvas.addEventListener('touchmove', function(e) {
+      e.preventDefault(); if(!drawing) return; var p=getPos(e);
+      ctx.beginPath(); ctx.moveTo(lastX,lastY); ctx.lineTo(p.x,p.y); ctx.stroke();
+      lastX=p.x; lastY=p.y;
+    }, {passive:false});
+    canvas.addEventListener('touchend', function() { drawing=false; });
+  });
+}
+
+function clearSig(id) {
+  var c = document.getElementById(id);
+  c.getContext('2d').clearRect(0,0,c.width,c.height);
+}
+
+// ── RECOLECTAR ESTADO ─────────────────────────────────────────
+function recolectarEstado() {
+  var campos = {};
+  CAMPOS_IDS.forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) campos[id] = el.value;
+  });
+  for (var i=1; i<=10; i++) {
+    var el = document.getElementById('cb'+i);
+    if (el) campos['cb'+i] = el.checked;
+  }
+  var firmas = {};
+  SIG_IDS.forEach(function(id) {
+    firmas[id] = document.getElementById(id).toDataURL('image/png');
+  });
+  return { campos: campos, firmas: firmas };
+}
+
+// ── VALIDACIÓN ────────────────────────────────────────────────
+function validar() {
+  var errores = [];
+  var reqs = {
+    'f-nombre': 'Nombre del empleado',
+    'f-email': 'Correo electrónico',
+    'f-puesto': 'Puesto / Departamento',
+    'f-salida': 'Fecha de salida',
+    'f-regreso': 'Fecha de regreso',
+    'f-destino': 'Destino del viaje',
+    'f-objetivo': 'Objetivo del viaje',
+    'f-aprobador-nombre': 'Nombre del aprobador',
+    'f-aprobador-cargo': 'Cargo del aprobador',
+    'f-aprobador-email': 'Email del aprobador'
+  };
+  Object.keys(reqs).forEach(function(id) {
+    var el = document.getElementById(id);
+    if (!el || !el.value.trim()) {
+      errores.push(reqs[id]);
+      if (el) el.classList.add('error');
+    } else {
+      if (el) el.classList.remove('error');
+    }
+  });
+  // Al menos un motivo
+  var algunMotivo = false;
+  for (var i=1; i<=10; i++) { if (document.getElementById('cb'+i).checked) { algunMotivo=true; break; } }
+  if (!algunMotivo) errores.push('Motivo principal del viaje (al menos uno)');
+  // Email válido
+  var emailReg = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var emailEmp = document.getElementById('f-email').value;
+  var emailApr = document.getElementById('f-aprobador-email').value;
+  if (emailEmp && !emailReg.test(emailEmp)) errores.push('Correo electrónico del empleado no válido');
+  if (emailApr && !emailReg.test(emailApr)) errores.push('Correo del aprobador no válido');
+  return errores;
+}
+
+// ── GUARDAR BORRADOR ──────────────────────────────────────────
+function guardarEditable() {
+  var estado = recolectarEstado();
+  var folio  = document.getElementById('folio-display').dataset.folio;
+  estado.folio = folio;
+  var html = document.documentElement.outerHTML;
+  html = html.replace(
+    /<script id="datos-guardados"[^>]*>[\s\S]*?<\/script>/,
+    '<script id="datos-guardados" type="application/json">' + JSON.stringify(estado) + '<\/script>'
+  );
+  var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement('a');
+  var nombre = (document.getElementById('f-nombre').value.trim() || 'Borrador').replace(/\s+/g,'_');
+  a.href     = url;
+  a.download = 'PEM-FORMA-FZAS-01_' + nombre + '.html';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  mostrarToast('💾 Borrador guardado');
+}
+
+// ── PREPARAR ENVÍO ────────────────────────────────────────────
+function prepararEnvio() {
+  var errores = validar();
+  var panel   = document.getElementById('validation-panel');
+  var lista   = document.getElementById('validation-list');
+  if (errores.length > 0) {
+    lista.innerHTML = errores.map(function(e){ return '<li>'+e+'</li>'; }).join('');
+    panel.style.display = 'block';
+    panel.scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  panel.style.display = 'none';
+  document.getElementById('modal-aprobador').textContent =
+    document.getElementById('f-aprobador-nombre').value + ' (' + document.getElementById('f-aprobador-email').value + ')';
+  document.getElementById('modal-envio').classList.add('active');
+}
+
+function cerrarModal() {
+  document.getElementById('modal-envio').classList.remove('active');
+  document.getElementById('modal-spinner').style.display = 'none';
+  document.getElementById('btn-confirmar-envio').disabled = false;
+}
+
+// ── CONFIRMAR Y ENVIAR ────────────────────────────────────────
+function confirmarEnvio() {
+  document.getElementById('btn-confirmar-envio').disabled = true;
+  document.getElementById('modal-spinner').style.display  = 'block';
+
+  var folio  = document.getElementById('folio-display').dataset.folio;
+  var estado = recolectarEstado();
+  var c      = estado.campos;
+
+  // Construir lista de motivos seleccionados
+  var motivosLabels = [
+    '','Negociación con cliente','Supervisión operativa','Soporte técnico especializado',
+    'Reuniones estratégicas','Auditoría / inspección','Atención de incidente / urgencia',
+    'Capacitación / certificación','Visita comercial','Arranque o cierre de proyecto','Otro'
+  ];
+  var motivos = [];
+  for (var i=1; i<=10; i++) { if (c['cb'+i]) motivos.push(motivosLabels[i]); }
+
+  var payload = {
+    folio:            folio,
+    nombre_empleado:  c['f-nombre'],
+    puesto:           c['f-puesto'],
+    email_empleado:   c['f-email'],
+    fecha_salida:     c['f-salida'],
+    fecha_regreso:    c['f-regreso'],
+    destino:          c['f-destino'],
+    medio_transporte: c['f-transporte'],
+    lugar_alojamiento:c['f-alojamiento'],
+    proyecto_cliente: c['f-proyecto'],
+    motivos:          motivos,
+    motivo_otro:      c['f-otro'],
+    objetivo:         c['f-objetivo'],
+    resultados:       c['f-resultados'] || null,
+    email_aprobador:  c['f-aprobador-email'],
+    nombre_aprobador: c['f-aprobador-nombre'],
+    cargo_aprobador:  c['f-aprobador-cargo'],
+    estado:           'PENDIENTE',
+    firma_empleado:   estado.firmas['sig-empleado'],
+    nombre_firmante_empleado: c['sn-empleado']
+  };
+
+  // Una sola llamada a la Edge Function — ella guarda en Supabase Y envía el email
+  fetch(EDGE_FUNCTION, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+    body: JSON.stringify({
+      action: 'enviar_solicitud',
+      folio: folio,
+      base_url: BASE_URL_APROBACION,
+      data: payload
+    })
+  })
+  .then(function(r){
+    if (!r.ok) return r.text().then(function(t){ throw new Error(t || 'HTTP ' + r.status); });
+    return r.json();
+  })
+  .then(function(res){
+    if (res.error) throw new Error(res.error);
+    cerrarModal();
+    mostrarToast('✅ Solicitud enviada a ' + c['f-aprobador-nombre']);
+    document.querySelectorAll('.btn-send').forEach(function(b){
+      b.disabled = true;
+      b.textContent = '✅ Solicitud enviada';
+    });
+  })
+  .catch(function(err){
+    cerrarModal();
+    mostrarToast('❌ Error: ' + err.message, true);
+  });
+}
+
+// ── TOAST ─────────────────────────────────────────────────────
+function mostrarToast(msg, esError) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className   = esError ? 'error' : '';
+  t.style.display = 'block';
+  setTimeout(function(){ t.style.display='none'; }, 4000);
+}
+</script>
+
+</body>
+</html>

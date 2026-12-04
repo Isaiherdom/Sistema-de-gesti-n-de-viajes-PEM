@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PEM — Aprobación de Viaje</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #e8e8e8; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { background: white; border-radius: 10px; max-width: 540px; width: 100%; box-shadow: 0 4px 24px rgba(0,0,0,0.13); overflow: hidden; }
+    .header { background: #1a3a2a; padding: 24px 32px; }
+    .header-sub { color: #c8b99a; font-size: 10pt; font-weight: bold; letter-spacing: 1px; }
+    .header-title { color: white; font-size: 16pt; font-weight: bold; margin-top: 4px; }
+    .body { padding: 28px 32px; }
+    .estado-badge { display: inline-block; padding: 10px 24px; border-radius: 6px; font-size: 16pt; font-weight: bold; color: white; margin-bottom: 20px; }
+    .estado-pendiente { background: #e67e22; }
+    .estado-aprobado  { background: #1a7a3a; }
+    .estado-rechazado { background: #c0392b; }
+    .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 11pt; }
+    .info-label { color: #888; }
+    .info-value { color: #222; font-weight: bold; text-align: right; max-width: 60%; }
+    .section-title { font-size: 10pt; font-weight: bold; color: #1a3a2a; letter-spacing: 0.5px; margin: 20px 0 10px; padding-bottom: 4px; border-bottom: 2px solid #c8b99a; }
+    .textarea-wrap { margin-top: 12px; }
+    textarea { width: 100%; border: 1px solid #ccc; border-radius: 5px; padding: 10px; font-family: Arial, sans-serif; font-size: 11pt; resize: vertical; min-height: 80px; outline: none; }
+    textarea:focus { border-color: #1a3a2a; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+    .btn { border: none; padding: 14px; font-size: 12pt; font-weight: bold; border-radius: 6px; cursor: pointer; letter-spacing: 0.3px; transition: opacity 0.15s; }
+    .btn:hover { opacity: 0.88; }
+    .btn-aprobar  { background: #1a7a3a; color: white; }
+    .btn-rechazar { background: #c0392b; color: white; }
+    .btn-disabled { background: #ccc; color: #888; cursor: not-allowed; }
+    .footer { background: #f5f5f5; padding: 14px 32px; border-top: 1px solid #e0e0e0; }
+    .footer p { font-size: 9pt; color: #aaa; text-align: center; }
+    .msg-box { border-radius: 6px; padding: 14px 18px; font-size: 11pt; margin-top: 16px; display: none; }
+    .msg-ok   { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .msg-err  { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .spinner  { display: none; text-align: center; padding: 10px; color: #888; font-size: 11pt; }
+    .ya-procesado { text-align: center; padding: 20px 0; }
+    .ya-procesado .estado-badge { display: block; text-align: center; margin: 0 auto 16px; }
+    .ya-procesado p { color: #666; font-size: 12pt; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <div class="header-sub">PRODUCTION ENHANCEMENT MÉXICO</div>
+    <div class="header-title">Aprobación de Solicitud de Viaje</div>
+  </div>
+
+  <div class="body" id="contenido">
+    <div class="spinner" id="spinner">⏳ Cargando solicitud...</div>
+
+    <!-- Vista: pendiente de decisión -->
+    <div id="vista-decision" style="display:none;">
+      <div class="section-title">DATOS DE LA SOLICITUD</div>
+      <div class="info-row"><span class="info-label">Folio</span><span class="info-value" id="v-folio">—</span></div>
+      <div class="info-row"><span class="info-label">Empleado</span><span class="info-value" id="v-empleado">—</span></div>
+      <div class="info-row"><span class="info-label">Puesto</span><span class="info-value" id="v-puesto">—</span></div>
+      <div class="info-row"><span class="info-label">Destino</span><span class="info-value" id="v-destino">—</span></div>
+      <div class="info-row"><span class="info-label">Fechas</span><span class="info-value" id="v-fechas">—</span></div>
+      <div class="info-row"><span class="info-label">Proyecto / Cliente</span><span class="info-value" id="v-proyecto">—</span></div>
+      <div class="info-row" style="border:none;"><span class="info-label">Objetivo</span><span class="info-value" id="v-objetivo">—</span></div>
+
+      <div class="section-title">SU DECISIÓN</div>
+      <div class="textarea-wrap">
+        <textarea id="comentario" placeholder="Comentario opcional (requerido si rechaza)..."></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-aprobar"  onclick="decidir('APROBADO')">✅ Aprobar Viaje</button>
+        <button class="btn btn-rechazar" onclick="decidir('RECHAZADO')">❌ Rechazar Viaje</button>
+      </div>
+      <div class="spinner" id="spinner-decision">⏳ Registrando decisión...</div>
+      <div class="msg-box msg-ok"  id="msg-ok"></div>
+      <div class="msg-box msg-err" id="msg-err"></div>
+    </div>
+
+    <!-- Vista: ya procesado -->
+    <div id="vista-procesado" style="display:none;" class="ya-procesado">
+      <span class="estado-badge" id="badge-procesado"></span>
+      <p id="txt-procesado"></p>
+    </div>
+
+    <!-- Vista: error -->
+    <div id="vista-error" style="display:none;">
+      <div class="msg-box msg-err" style="display:block;">
+        No se pudo cargar la solicitud. Verifica el enlace o contacta al administrador.
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <p>Sistema de Gestión de Viajes &nbsp;|&nbsp; PEM SGI &nbsp;|&nbsp; La decisión queda registrada como evidencia de auditoría</p>
+  </div>
+</div>
+
+<script>
+// ── CONFIGURACIÓN ─────────────────────────────────────────────
+var SUPABASE_URL  = 'https://uncdzcdizhrkhmhpnbgz.supabase.co';
+var SUPABASE_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVuY2R6Y2Rpemhya2htaHBuYmd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMzE2NjksImV4cCI6MjExMTkwNzY2OX0.Xx-W4hpa3q4fCpC4TBGH7e3USy6kQgEXIQtzj_KWPsY';
+var EDGE_FUNCTION = SUPABASE_URL + '/functions/v1/enviar-notificacion';
+
+// ── LEER PARÁMETROS DE URL ────────────────────────────────────
+var params     = new URLSearchParams(window.location.search);
+var solicitudId = params.get('id');
+var accionUrl   = params.get('accion');   // APROBADO | RECHAZADO (preselección)
+var folioUrl    = params.get('folio');
+
+// ── CARGAR SOLICITUD ──────────────────────────────────────────
+document.getElementById('spinner').style.display = 'block';
+
+fetch(SUPABASE_URL + '/rest/v1/solicitudes_viaje?id=eq.' + solicitudId + '&select=*', {
+  headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+})
+.then(function(r){ return r.json(); })
+.then(function(rows){
+  document.getElementById('spinner').style.display = 'none';
+
+  if (!rows || rows.length === 0) {
+    document.getElementById('vista-error').style.display = 'block';
+    return;
+  }
+
+  var s = rows[0];
+
+  // Si ya fue procesado, mostrar resultado
+  if (s.estado !== 'PENDIENTE') {
+    var badge = document.getElementById('badge-procesado');
+    badge.textContent = s.estado === 'APROBADO' ? '✅ APROBADO' : '❌ RECHAZADO';
+    badge.className = 'estado-badge estado-' + s.estado.toLowerCase();
+    document.getElementById('txt-procesado').textContent =
+      'Esta solicitud ya fue ' + s.estado.toLowerCase() + '. No es posible modificar la decisión.';
+    document.getElementById('vista-procesado').style.display = 'block';
+    return;
+  }
+
+  // Mostrar datos
+  document.getElementById('v-folio').textContent    = s.folio;
+  document.getElementById('v-empleado').textContent = s.nombre_empleado;
+  document.getElementById('v-puesto').textContent   = s.puesto;
+  document.getElementById('v-destino').textContent  = s.destino;
+  document.getElementById('v-fechas').textContent   = s.fecha_salida + ' → ' + s.fecha_regreso;
+  document.getElementById('v-proyecto').textContent = s.proyecto_cliente || '—';
+  document.getElementById('v-objetivo').textContent = s.objetivo;
+  document.getElementById('vista-decision').style.display = 'block';
+})
+.catch(function(){
+  document.getElementById('spinner').style.display = 'none';
+  document.getElementById('vista-error').style.display = 'block';
+});
+
+// ── REGISTRAR DECISIÓN ────────────────────────────────────────
+function decidir(accion) {
+  var comentario = document.getElementById('comentario').value.trim();
+  if (accion === 'RECHAZADO' && !comentario) {
+    document.getElementById('msg-err').textContent = 'Por favor indique el motivo del rechazo en el comentario.';
+    document.getElementById('msg-err').style.display = 'block';
+    return;
+  }
+
+  document.getElementById('msg-ok').style.display  = 'none';
+  document.getElementById('msg-err').style.display = 'none';
+  document.getElementById('spinner-decision').style.display = 'block';
+
+  // Deshabilitar botones
+  document.querySelectorAll('.btn').forEach(function(b){
+    b.disabled = true;
+    b.className = 'btn btn-disabled';
+  });
+
+  fetch(EDGE_FUNCTION, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+    body: JSON.stringify({
+      action: 'registrar_decision',
+      solicitud_id: solicitudId,
+      folio: folioUrl,
+      accion: accion,
+      comentario: comentario
+    })
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(data){
+    document.getElementById('spinner-decision').style.display = 'none';
+    if (data.ok) {
+      var badge = document.getElementById('badge-procesado');
+      badge.textContent = accion === 'APROBADO' ? '✅ APROBADO' : '❌ RECHAZADO';
+      badge.className = 'estado-badge estado-' + accion.toLowerCase();
+      document.getElementById('txt-procesado').textContent =
+        'Su decisión ha sido registrada. Se notificó al empleado por correo.';
+      document.getElementById('vista-decision').style.display   = 'none';
+      document.getElementById('vista-procesado').style.display = 'block';
+    } else {
+      document.getElementById('msg-err').textContent = 'Error al registrar: ' + (data.error || 'intente de nuevo.');
+      document.getElementById('msg-err').style.display = 'block';
+    }
+  })
+  .catch(function(){
+    document.getElementById('spinner-decision').style.display = 'none';
+    document.getElementById('msg-err').textContent = 'Error de conexión. Intente de nuevo.';
+    document.getElementById('msg-err').style.display = 'block';
+  });
+}
+</script>
+
+</body>
+</html>
